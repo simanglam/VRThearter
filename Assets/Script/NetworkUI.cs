@@ -4,6 +4,12 @@ using Unity.Netcode;
 using UnityEngine.UI;
 using TMPro;
 using Unity.Netcode.Transports.UTP;
+using System.Net;
+using System;
+using UnityEngine.XR.Interaction.Toolkit.Samples.SpatialKeyboard;
+using Unity.VisualScripting;
+using System.Linq;
+
 
 public class NetworkUI : MonoBehaviour
 {
@@ -23,10 +29,18 @@ public class NetworkUI : MonoBehaviour
     public ushort defaultPort = 7777;
     public string defaultAddress = "127.0.0.1";
 
+    public String s;
+
     private NetworkManager nm;
     private UnityTransport transport;
 
     private int playerInWaiting;
+
+    public void Recive(KeyboardTextEventArgs a)
+    {
+        s = a.keyboardText;
+        Debug.Log(s);
+    }
 
     private void Start()
     {
@@ -80,8 +94,9 @@ public class NetworkUI : MonoBehaviour
 
         Debug.Log("[HOST] Starting...");
 
+        //transport.ConnectionData.Address =
         transport.SetConnectionData(
-            defaultAddress,
+            "0.0.0.0",
             defaultPort,
             "0.0.0.0"
         );
@@ -125,7 +140,19 @@ public class NetworkUI : MonoBehaviour
         if (address != null &&
             !string.IsNullOrWhiteSpace(address.text))
         {
-            targetAddress = address.text.Trim();
+            Debug.Log(
+            $"[CLIENT] Target: {targetAddress}:{defaultPort}"
+        );
+            targetAddress =
+            new string(address.text.Where(c => !char.IsControl(c) &&
+                    c != '\u200B' &&
+                    c != '\uFEFF' &&
+                    c != '\u00A0')
+        .ToArray()
+).Trim();
+            Debug.Log(
+                $"OK: {targetAddress} {defaultAddress}, {defaultAddress == targetAddress}"
+                );
         }
 
         Debug.Log("[CLIENT] Starting...");
@@ -136,10 +163,6 @@ public class NetworkUI : MonoBehaviour
             defaultPort
         );
 
-        Debug.Log(
-            $"[CLIENT] Target: {targetAddress}:{defaultPort}"
-        );
-
         statusText.text = "Connecting...";
 
         bool result = nm.StartClient();
@@ -147,6 +170,9 @@ public class NetworkUI : MonoBehaviour
         Debug.Log($"[CLIENT] StartClient result: {result}");
         Debug.Log($"[CLIENT] IsListening: {nm.IsListening}");
 
+        Debug.Log(
+            $"[CLIENT] Target: {address.text}, {transport.ConnectionData.Address}:{defaultPort}"
+        );
         if (result)
         {
             connectUI.SetActive(false);

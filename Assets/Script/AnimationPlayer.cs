@@ -2,11 +2,12 @@ using System;
 using System.Collections;
 using UnityEngine.SceneManagement;
 using UnityEngine;
+using System.IO.Pipes;
 
 public class AnimationPlayer : MonoBehaviour
 {
     [SerializeField] public Animator animator;
-    [SerializeField] public String[] animations;
+    [SerializeField] public Animation[] animations;
     [SerializeField] public String nextScene;
     private void Start()
     {
@@ -18,11 +19,10 @@ public class AnimationPlayer : MonoBehaviour
     {
         foreach (var animation in animations)
         {
-            animator.Play(animation);
+            animation.Play();
             yield return null;
             yield return new WaitUntil(() =>
-            animator.GetCurrentAnimatorStateInfo(0).IsName(animation) &&
-            animator.GetCurrentAnimatorStateInfo(0).normalizedTime >= 1f
+            !animation.IsPlaying(animation.name)
         );
         }
 
